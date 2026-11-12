@@ -1,5 +1,5 @@
-#include "ResourceManager.h"
-#include "FileUtil.h"
+#include "Resource/ResourceManager.h"
+#include "Resource/FileUtil.h"
 #include <iostream>
 #include <DirectXTex.h>
 
@@ -10,8 +10,6 @@
 #include <assimp/postprocess.h>
 
 
-#pragma comment (lib, "DirectXTex.lib")
-#pragma comment (lib, "assimp-vc142-mtd.lib")
 
 std::wstring GetFileNameFromPath(const std::wstring& path)
 {
@@ -180,7 +178,7 @@ Object* ResourceManager::LoadModel(const wchar_t* filepath)
 				}
 			}
 			// Load Metallic Roughness map
-			// Œ»ƒo[ƒWƒ‡ƒ“‚Å“Ç‚İ‚ß‚È‚¢‚½‚ß–³‚µ
+			// ï¿½ï¿½ï¿½oï¿½[ï¿½Wï¿½ï¿½ï¿½ï¿½ï¿½Å“Ç‚İï¿½ï¿½ß‚È‚ï¿½ï¿½ï¿½ï¿½ß–ï¿½ï¿½ï¿½
 			if (!CreateMaterialDescriptorTable(&newMat))
 			{
 				std::cout << "Failed to create material" << std::endl;

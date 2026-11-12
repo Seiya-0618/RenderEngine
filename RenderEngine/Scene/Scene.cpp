@@ -1,4 +1,4 @@
-#include "Scene.h"
+#include "Scene/Scene.h"
 
 Scene::Scene(float camwidth, float camheight, float camnear, float camfar)
 	:objects(),

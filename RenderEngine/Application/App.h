@@ -1,10 +1,10 @@
 #pragma once
 
 #include <cstdint>
-#include "Window.h"
-#include "DXRenderer.h"
-#include "Scene.h"
-#include "ResourceManager.h"
+#include "Application/Window.h"
+#include "Renderer/DXRenderer.h"
+#include "Scene/Scene.h"
+#include "Resource/ResourceManager.h"
 
 class App
 {

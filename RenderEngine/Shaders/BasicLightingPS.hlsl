@@ -3,13 +3,13 @@ struct VSOutput
     float4 Position : SV_POSITION;
     float2 TexCoord : TEXCOORD;
     float3 Normal : NORMAL;
-    float3 worldPosition : WORLDPOSITION;
-    float3 viewDirection : VIEWDIRECTION;
+    float3 worldPosition : TEXCOORD2;
+    float3 viewDirection : TEXCOORD3;
 };
 
 struct PSOutput
 {
-    float4 Color : SV_TARGET0;
+    float4 Color : SV_TARGET;
 };
 
 cbuffer LightData : register(b2)
@@ -28,7 +28,7 @@ PSOutput main (VSOutput input)
     float ambientIntensity = 0.2f;
     
     // Albedo Color
-    output.Color.rgb = ColorMap.Sample(ColorSmp, input.TexCoord);
+    output.Color.rgb = ColorMap.Sample(ColorSmp, input.TexCoord).rgb;
     output.Color.a = 1.0f;
     
     // Lighting Lambert

@@ -1,5 +1,5 @@
-#include "App.h"
-#include "RenderConfig.h"
+#include "Application/App.h"
+#include "Application/RenderConfig.h"
 
 
 App::App(uint32_t width, uint32_t height)
@@ -51,7 +51,7 @@ bool App::InitApp()
 		mainScene,
 		config
 	);
-	const wchar_t* modelPath = L"SampleObj/Sample.obj";
+	const wchar_t* modelPath = L"Sample.obj";
 	m_resourceManager->CreateFallbackTextures();
 	m_resourceManager->LoadModel(modelPath);
 	m_renderer->OnInit();
@@ -103,7 +103,7 @@ void App::UpdateObjects()
 	{
 		if (obj->isRoot)
 		{
-			obj->localTransform.rotation.y += 0.005f; // ‰ñ“]‘¬“x‚ð’²®
+			obj->localTransform.rotation.y += 0.005f; // ï¿½ï¿½]ï¿½ï¿½ï¿½xï¿½ð’²ï¿½
 		}
 	}
 }

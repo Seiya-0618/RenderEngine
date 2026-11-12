@@ -1,0 +1,10 @@
+{
+    "name": "renderengine",
+    "version": "1.0.0",
+    "dependencies": [
+        "assimp",
+        "directx-headers",
+        "directxtk12",
+        "directxtex"
+    ]
+}

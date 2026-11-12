@@ -3,27 +3,26 @@
 #include <Windows.h>
 #include <cstdint>
 #include <d3d12.h>
-#include <d3dx12.h>
+#include <directx/d3dx12.h>
 #include <dxgi1_4.h>
 #include <wrl/client.h>
 #include <DirectXMath.h>
 #include <d3dcompiler.h>
-#include "Object_win.h"
-#include "Scene.h"
-#include "FileUtil.h"
+#include "Scene/Object_win.h"
+#include "Scene/Scene.h"
+#include "Resource/FileUtil.h"
 #include "ResourceUploadBatch.h"
 #include "DDSTextureLoader.h"
 #include "VertexTypes.h"
 #include <cassert>
 #include <DirectXTex.h>
-#include "PipelineKey.h"
-#include "RenderConfig.h"
+#include "Renderer/PipelineKey.h"
+#include "Application/RenderConfig.h"
 
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "d3dcompiler.lib")
-#pragma comment(lib, "DirectXTex.lib")
 
 static const uint32_t FrameCount = 2;
 
@@ -85,8 +84,8 @@ private:
 	ComPtr<ID3D12Fence> m_pFence;
 
 	ComPtr<ID3D12DescriptorHeap> m_pHeapCBV_SRV_UAV;
-	ComPtr<ID3D12Resource> m_pVB;              //’¸“_ƒoƒbƒtƒ@
-	ComPtr<ID3D12Resource> m_pCB[FrameCount];  //’è”ƒoƒbƒtƒ@
+	ComPtr<ID3D12Resource> m_pVB;              //ï¿½ï¿½ï¿½_ï¿½oï¿½bï¿½tï¿½@
+	ComPtr<ID3D12Resource> m_pCB[FrameCount];  //ï¿½è”ï¿½oï¿½bï¿½tï¿½@
 	ComPtr<ID3D12RootSignature> m_pRootSignature;
 	std::unordered_map<PipelineKey ,ComPtr<ID3D12PipelineState>> m_PSOMap;
 

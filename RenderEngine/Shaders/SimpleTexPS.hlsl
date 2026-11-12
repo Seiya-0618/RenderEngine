@@ -6,7 +6,7 @@ struct VSOutput
 
 struct PSOutput
 {
-    float4 Color : SV_TARGET0;
+    float4 Color : SV_TARGET;
 };
 
 SamplerState ColorSmp : register(s0);

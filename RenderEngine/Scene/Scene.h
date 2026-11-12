@@ -2,10 +2,10 @@
 #include <vector>
 #include <map>
 #include <unordered_map>
-#include "Object_win.h"
-#include "Camera.h"
-#include "DXMaterial.h"
-#include "Light.h"
+#include "Scene/Object_win.h"
+#include "Scene/Camera.h"
+#include "Renderer/DXMaterial.h"
+#include "Scene/Light.h"
 
 class Scene
 {

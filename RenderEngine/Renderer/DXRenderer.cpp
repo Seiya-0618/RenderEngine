@@ -1,4 +1,4 @@
-﻿#include "DXRenderer.h"
+#include "Renderer/DXRenderer.h"
 #include <iostream>
 #include <cassert>
 #include <memory>
@@ -958,4 +958,3 @@ void DXRenderer::TermD3D()
 
 	m_pDevice.Reset();
 }
-

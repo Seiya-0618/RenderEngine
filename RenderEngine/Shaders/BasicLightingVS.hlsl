@@ -10,8 +10,8 @@ struct VSOutput
     float4 Position : SV_POSITION;
     float2 TexCoord : TEXCOORD;
     float3 Normal : NORMAL;
-    float3 worldPosition : WORLDPOSITION;
-    float3 viewDirection : VIEWDIRECTION;
+    float3 worldPosition : TEXCOORD2;
+    float3 viewDirection : TEXCOORD3;
 };
 
 cbuffer CameraTransform : register(b0)

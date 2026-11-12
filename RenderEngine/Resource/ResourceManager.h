@@ -4,13 +4,13 @@
 #include <string>
 #include <unordered_map>
 #include <d3d12.h>
-#include <d3dx12.h>
+#include <directx/d3dx12.h>
 #include <wrl/client.h>
-#include "Object_win.h"
-#include "DXMaterial.h"
-#include "FileUtil.h"
-#include "Scene.h"
-#include "RenderConfig.h"
+#include "Scene/Object_win.h"
+#include "Renderer/DXMaterial.h"
+#include "Resource/FileUtil.h"
+#include "Scene/Scene.h"
+#include "Application/RenderConfig.h"
 #include <DirectXTex.h>
 
 template<typename T> using ComPtr = Microsoft::WRL::ComPtr<T>;
