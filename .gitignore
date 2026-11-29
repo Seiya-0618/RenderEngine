@@ -368,3 +368,4 @@ Sampleobj/*
 build/
 .vscode/
 vcpkg_installed/
+res/

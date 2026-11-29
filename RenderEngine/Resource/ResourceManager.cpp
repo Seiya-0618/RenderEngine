@@ -57,14 +57,15 @@ ResourceManager::~ResourceManager()
 Object* ResourceManager::LoadModel(const wchar_t* filepath)
 {
 	std::wstring filename = GetFileNameFromPath(filepath);
-	std::wstring modelpath = std::wstring(MODEL_DIRECTORY) + filename;
+	std::wstring modelDir = L"res\\SampleObj";
+	std::wstring modelPath = modelDir + L"\\" + filename;
 	std::wstring fullpath;
-	if (!SearchFilePath(modelpath.c_str(), fullpath))
+	if (!ResolveAssetPath(modelPath.c_str(), fullpath))
 	{
-		std::cout << "Failed to find model file: " << filepath << std::endl;
+		std::cout << "Failed to find model file: " << modelPath.c_str() << std::endl;
 		return nullptr;
 	}
-	std::string path = ToUTF8(fullpath);
+	std::string path = ToUTF8(fullpath.c_str());
 	
 	Assimp::Importer importer;
 	int flag = 0;
@@ -75,9 +76,9 @@ Object* ResourceManager::LoadModel(const wchar_t* filepath)
 	flag |= aiProcess_RemoveRedundantMaterials;
 	flag |= aiProcess_OptimizeMeshes;
 
-	std::cout << "Loading model from: " << path << std::endl;
+	std::cout << "Loading model from: " << path.c_str() << std::endl;
 
-	const aiScene* pScene = importer.ReadFile(path, flag);
+	const aiScene* pScene = importer.ReadFile(path.c_str(), flag);
 	if (pScene == nullptr)
 	{
 		std::cout << "Failed to load model(pScene is Null)" << importer.GetErrorString() << std::endl;
@@ -209,8 +210,9 @@ Texture* ResourceManager::LoadTexture(const wchar_t* filepath)
 {
 
 	std::wstring filename = GetFileNameFromPath(filepath);
-	std::wstring texturepath = std::wstring(TEXTURE_DIRECTORY) + filename;
-	std::wstring path;
+	std::wstring texturedir = std::wstring(TEXTURE_DIRECTORY);
+	std::wstring texturepath = texturedir + L"\\" + filename;
+	std::wstring fullpath;
 
 	Texture* existingTex = m_pScene->GetTexture(filename);
 	if (existingTex != nullptr)
@@ -219,23 +221,23 @@ Texture* ResourceManager::LoadTexture(const wchar_t* filepath)
 		return existingTex;
 	}
 
-	if (!SearchFilePath(texturepath.c_str(), path))
+	if (!ResolveAssetPath(texturepath.c_str(), fullpath))
 	{
 		std::wcout << L"Failed to find texture file: " << texturepath.c_str() << std::endl;
 	}
 
-	std::wcout << L" Loaded texture at : " << path.c_str() << std::endl;
+	std::wcout << L" Loaded texture at : " << fullpath.c_str() << std::endl;
 
 	DirectX::TexMetadata metadata = {};
 	DirectX::ScratchImage image = {};
 	HRESULT hr = DirectX::LoadFromWICFile(
-		path.c_str(),
+		fullpath.c_str(),
 		DirectX::WIC_FLAGS_NONE,
 		&metadata,
 		image);
 	if (FAILED(hr))
 	{
-		std::cout << "Failed to load texture file: " << path.c_str() << std::endl;
+		std::cout << "Failed to load texture file: " << fullpath.c_str() << std::endl;
 		return nullptr;
 	}
 	std::unique_ptr<Texture> textureResource = CreateTextureResource(image, filename);

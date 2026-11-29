@@ -1,74 +1,21 @@
 #include "Resource/FileUtil.h"
 
-bool SearchFilePath(const wchar_t* filename, std::wstring& result)
+std::wstring GetExecutableDirectory()
 {
-	if (filename == nullptr) return false;
-
-	if (wcscmp(filename, L"") == 0) return false;
-
-	wchar_t exePath[520] = {};
-	GetModuleFileNameW(nullptr, exePath, 520);
-	exePath[519] = L'\0';
+	wchar_t exePath[MAX_PATH] = {};
+	GetModuleFileNameW(nullptr, exePath, MAX_PATH);
 	PathRemoveFileSpecW(exePath);
+	return exePath;
+}
 
-	wchar_t dstPath[520] = {};
-
-	wcscpy_s(dstPath, filename);
-	if (PathFileExistsW(dstPath) == TRUE)
-	{
-		result = dstPath;
+bool ResolveAssetPath(const std::wstring& filename, std::wstring& result)
+{
+	std::filesystem::path exePath = GetExecutableDirectory();
+	std::filesystem::path fullPath = exePath / filename;
+	if (std::filesystem::exists(fullPath))
+	{	
+		result = fullPath.wstring();
 		return true;
 	}
-
-	swprintf_s(dstPath, L"..\\%s", filename);
-	if (PathFileExistsW(dstPath) == TRUE)
-	{
-		result = dstPath;
-		return true;
-	}
-
-	swprintf_s(dstPath, L"..\\..\\%s", filename);
-	if (PathFileExistsW(dstPath) == TRUE)
-	{
-		result = dstPath;
-		return true;
-	}
-
-	swprintf_s(dstPath, L"\\res\\%s", filename);
-	if (PathFileExistsW(dstPath) == TRUE)
-	{
-		result = dstPath;
-		return true;
-	}
-
-	swprintf_s(dstPath, L"%s\\%s", exePath, filename);
-	if (PathFileExistsW(dstPath) == TRUE)
-	{
-		result = dstPath;
-		return true;
-	}
-
-	swprintf_s(dstPath, L"%s\\..\\%s", exePath, filename);
-	if (PathFileExistsW(dstPath) == TRUE)
-	{
-		result = dstPath;
-		return true;
-	}
-
-	swprintf_s(dstPath, L"%s\\..\\..\\%s", exePath, filename);
-	if (PathFileExistsW(dstPath) == TRUE)
-	{
-		result = dstPath;
-		return true;
-	}
-
-	swprintf_s(dstPath, L"%s\\res\\%s", exePath, filename);
-	if (PathFileExistsW(dstPath) == TRUE)
-	{
-		result = dstPath;
-		return true;
-	}
-
 	return false;
-	
 }

@@ -14,6 +14,11 @@ void SafeRelease(T*& ptr)
 	}
 }
 
+namespace
+{
+	bool LoadShaderPair(const std::wstring shadername, ComPtr<ID3DBlob>& pVSBlob, ComPtr<ID3DBlob>& pPSBlob);
+}
+
 
 DXRenderer::DXRenderer(uint32_t width, uint32_t height, Scene* scene)
 	:m_pDevice(nullptr),
@@ -510,19 +515,13 @@ bool DXRenderer::CreateBasicPSO()
 
 	ComPtr<ID3DBlob> pVSBlob;
 	ComPtr<ID3DBlob> pPSBlob;
-
-	auto hr = D3DReadFileToBlob(L"SimpleTexVS.cso", pVSBlob.GetAddressOf());
-	if (FAILED(hr))
+	std::wstring shadername = L"SimpleTex";
+	if (!LoadShaderPair(shadername, pVSBlob, pPSBlob))
 	{
-		std::cout << "Failed to load vertex shader." << std::endl;
+		std::cout << "Failed to load shader pair:" << shadername.c_str() << std::endl;
 		return false;
 	}
-	hr = D3DReadFileToBlob(L"SimpleTexPS.cso", pPSBlob.GetAddressOf());
-	if (FAILED(hr))
-	{
-		std::cout << "Failed to load pixerl shader." << std::endl;
-		return false;
-	}
+	std::cout << "Successfully load shader function" << std::endl;
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC descPSO = {};
 	descPSO.InputLayout = { elements, _countof(elements) };
@@ -543,7 +542,7 @@ bool DXRenderer::CreateBasicPSO()
 	descPSO.SampleDesc.Quality = 0;
 
 	ComPtr<ID3D12PipelineState> pPSO;
-	hr = m_pDevice->CreateGraphicsPipelineState(&descPSO, IID_PPV_ARGS(pPSO.GetAddressOf()));
+	auto hr = m_pDevice->CreateGraphicsPipelineState(&descPSO, IID_PPV_ARGS(pPSO.GetAddressOf()));
 	if (FAILED(hr))
 	{
 		std::cout << "Failed to create Pipeline State Object." << std::endl;
@@ -612,19 +611,13 @@ bool DXRenderer::CreateBasicLightingPSO()
 	ComPtr<ID3DBlob> pVSBlob;
 	ComPtr<ID3DBlob> pPSBlob;
 
-	auto hr = D3DReadFileToBlob(L"BasicLightingVS.cso", pVSBlob.GetAddressOf());
-	if (FAILED(hr))
+	std::wstring shadername = L"BasicLighting";
+	if (!LoadShaderPair(shadername, pVSBlob, pPSBlob))
 	{
-		std::cout << "Failed to load BasicLighting vertex shader." << std::endl;
+		std::cout << "Failed to load shader pair:" << shadername.c_str() << std::endl;
 		return false;
 	}
-
-	hr = D3DReadFileToBlob(L"BasicLightingPS.cso", pPSBlob.GetAddressOf());
-	if (FAILED(hr))
-	{
-		std::cout << "Failed to load BasicLighting pixel shader." << std::endl;
-		return false;
-	}
+	std::cout << "Successfully load shader function" << std::endl;
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC descPSO = {};
 	descPSO.InputLayout = { elements, _countof(elements) };
@@ -645,7 +638,7 @@ bool DXRenderer::CreateBasicLightingPSO()
 	descPSO.SampleDesc.Quality = 0;
 
 	ComPtr<ID3D12PipelineState> pPSO;
-    hr = m_pDevice->CreateGraphicsPipelineState(&descPSO, IID_PPV_ARGS(pPSO.GetAddressOf()));
+    auto hr = m_pDevice->CreateGraphicsPipelineState(&descPSO, IID_PPV_ARGS(pPSO.GetAddressOf()));
 	if (FAILED(hr))
 	{
 		std::cout << "Failed to create BasicLighting Pipeline State Object. hr=0x"
@@ -957,4 +950,42 @@ void DXRenderer::TermD3D()
 	m_pQueue.Reset();
 
 	m_pDevice.Reset();
+}
+namespace {
+bool LoadShaderPair(const std::wstring shadername, ComPtr<ID3DBlob>& pVSBlob, ComPtr<ID3DBlob>& pPSBlob) {
+		std::wstring shaderDir = L"Shaders";
+		std::wstring shadernameVS = shaderDir + L"\\" + shadername + L"VS.cso";
+		std::wstring shadernamePS = shaderDir + L"\\" + shadername + L"PS.cso";
+		std::wstring fullpath;
+		if (ResolveAssetPath(shadernameVS, fullpath))
+		{
+			auto hr = D3DReadFileToBlob(fullpath.c_str(), pVSBlob.GetAddressOf());
+			if (FAILED(hr))
+			{
+				std::cout << "Failed to load " << fullpath.c_str() << " vertex shader." << std::endl;
+				return false;
+			}
+		}
+		else
+		{
+			std::cout << "Failed to find " << fullpath.c_str() << " vertex shader." << std::endl;
+			return false;
+		}
+
+		if (ResolveAssetPath(shadernamePS, fullpath))
+		{
+			auto hr = D3DReadFileToBlob(fullpath.c_str(), pPSBlob.GetAddressOf());
+			if (FAILED(hr))
+			{
+				std::cout << "Failed to load " << fullpath.c_str() << " pixel shader." << std::endl;
+				return false;
+			}
+		}
+		else
+		{
+			std::cout << "Failed to find " << fullpath.c_str() << " pixel shader." << std::endl;
+			return false;
+		}
+		return true;
+	}
 }

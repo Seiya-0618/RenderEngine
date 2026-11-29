@@ -18,6 +18,7 @@
 #include <DirectXTex.h>
 #include "Renderer/PipelineKey.h"
 #include "Application/RenderConfig.h"
+#include "Resource/FileUtil.h"
 
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")

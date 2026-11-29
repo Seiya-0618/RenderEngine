@@ -2,7 +2,10 @@
 
 #include <string>
 #include <Shlwapi.h>
+#include <filesystem>
+#include "Windows.h"
 
 #pragma comment( lib, "Shlwapi.lib")
 
-bool SearchFilePath(const wchar_t* filename, std::wstring& result);
+std::wstring GetExecutableDirectory();
+bool ResolveAssetPath(const std::wstring& filename, std::wstring& result);

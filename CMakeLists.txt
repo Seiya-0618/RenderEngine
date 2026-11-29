@@ -6,7 +6,7 @@ if(NOT WIN32)
     message(FATAL_ERROR "RenderEngine requires Windows and DirectX 12.")
 endif()
 
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -80,23 +80,9 @@ set(RENDERENGINE_HEADERS
     ${RENDERENGINE_SCENE_HEADERS}
 )
 
-set(RENDERENGINE_SHADERS
-    "${RENDERENGINE_ROOT}/RenderEngine/Shaders/BasicLightingPS.hlsl"
-    "${RENDERENGINE_ROOT}/RenderEngine/Shaders/BasicLightingVS.hlsl"
-    "${RENDERENGINE_ROOT}/RenderEngine/Shaders/SimplePS.hlsl"
-    "${RENDERENGINE_ROOT}/RenderEngine/Shaders/SimpleTexPS.hlsl"
-    "${RENDERENGINE_ROOT}/RenderEngine/Shaders/SimpleTexVS.hlsl"
-    "${RENDERENGINE_ROOT}/RenderEngine/Shaders/SimpleVS.hlsl"
-)
-
 add_executable(RenderEngine
     ${RENDERENGINE_SOURCES}
     ${RENDERENGINE_HEADERS}
-    ${RENDERENGINE_SHADERS}
-)
-
-set_source_files_properties(${RENDERENGINE_SHADERS}
-    PROPERTIES HEADER_FILE_ONLY TRUE
 )
 
 target_include_directories(RenderEngine PRIVATE
@@ -121,7 +107,7 @@ target_compile_options(RenderEngine PRIVATE
 
 set_target_properties(RenderEngine PROPERTIES
     WIN32_EXECUTABLE FALSE
-    VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:RenderEngine>"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>"
 )
 
 target_link_libraries(RenderEngine PRIVATE
@@ -152,31 +138,64 @@ if(NOT FXC_EXECUTABLE)
         "fxc.exe was not found. Install the Windows SDK or set FXC_EXECUTABLE.")
 endif()
 
-set(RENDERENGINE_SHADER_OUTPUTS)
-foreach(SHADER IN LISTS RENDERENGINE_SHADERS)
-    if(SHADER MATCHES "VS\\.hlsl$")
-        set(SHADER_PROFILE vs_5_0)
-    else()
-        set(SHADER_PROFILE ps_5_0)
-    endif()
+set(RENDERENGINE_VERTEX_SHADERS
+    "${RENDERENGINE_ROOT}/RenderEngine/Shaders/BasicLightingVS.hlsl"
+    "${RENDERENGINE_ROOT}/RenderEngine/Shaders/SimpleVS.hlsl"
+    "${RENDERENGINE_ROOT}/RenderEngine/Shaders/SimpleTexVS.hlsl"
+)
 
+set(RENDERENGINE_PIXEL_SHADERS
+    "${RENDERENGINE_ROOT}/RenderEngine/Shaders/BasicLightingPS.hlsl"
+    "${RENDERENGINE_ROOT}/RenderEngine/Shaders/SimplePS.hlsl"
+    "${RENDERENGINE_ROOT}/RenderEngine/Shaders/SimpleTexPS.hlsl"
+)
+
+set(RENDERENGINE_SHADER_OUTPUTS)
+
+set(SHADER_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/Shaders")
+
+foreach(SHADER IN LISTS RENDERENGINE_VERTEX_SHADERS)
+        set(SHADER_PROFILE vs_5_0)
     get_filename_component(SHADER_NAME "${SHADER}" NAME_WE)
-    set(SHADER_OUTPUT
-        "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/${SHADER_NAME}.cso")
-    add_custom_command(TARGET RenderEngine POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E make_directory
-            "$<TARGET_FILE_DIR:RenderEngine>"
+    set(SHADER_OUTPUT "${SHADER_OUTPUT_DIR}/${SHADER_NAME}.cso")
+    add_custom_command(
+        OUTPUT "${SHADER_OUTPUT}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${SHADER_OUTPUT_DIR}"
         COMMAND "${FXC_EXECUTABLE}"
-            /nologo
-            /T "${SHADER_PROFILE}"
-            /E main
-            /Fo "$<TARGET_FILE_DIR:RenderEngine>/${SHADER_NAME}.cso"
-            "${SHADER}"
+        /nologo
+        /T "${SHADER_PROFILE}"
+        /E main
+        /Fo "${SHADER_OUTPUT}"
+        "${SHADER}"
         DEPENDS "${SHADER}"
         VERBATIM
     )
-    list(APPEND RENDERENGINE_SHADER_OUTPUTS "${SHADER_OUTPUT}")
+    list (APPEND RENDERENGINE_SHADER_OUTPUTS "${SHADER_OUTPUT}")
 endforeach()
+
+foreach(SHADER IN LISTS RENDERENGINE_PIXEL_SHADERS)
+        set(SHADER_PROFILE ps_5_0)
+    get_filename_component(SHADER_NAME "${SHADER}" NAME_WE)
+    set(SHADER_OUTPUT "${SHADER_OUTPUT_DIR}/${SHADER_NAME}.cso")
+    add_custom_command(
+        OUTPUT "${SHADER_OUTPUT}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${SHADER_OUTPUT_DIR}"
+        COMMAND "${FXC_EXECUTABLE}"
+        /nologo
+        /T "${SHADER_PROFILE}"
+        /E main
+        /Fo "${SHADER_OUTPUT}"
+        "${SHADER}"
+        DEPENDS "${SHADER}"
+        VERBATIM
+    )
+    list (APPEND RENDERENGINE_SHADER_OUTPUTS "${SHADER_OUTPUT}")
+endforeach()
+
+add_custom_target(CompileShaders
+    DEPENDS ${RENDERENGINE_SHADER_OUTPUTS}
+)
+add_dependencies(RenderEngine CompileShaders)
 
 source_group("Application" FILES
     ${RENDERENGINE_APPLICATION_SOURCES}
@@ -194,4 +213,5 @@ source_group("Scene" FILES
     ${RENDERENGINE_SCENE_SOURCES}
     ${RENDERENGINE_SCENE_HEADERS}
 )
-source_group("Shaders" FILES ${RENDERENGINE_SHADERS})
+source_group("Shaders" FILES ${RENDERENGINE_VERTEX_SHADERS} ${RENDERENGINE_PIXEL_SHADERS})
+
