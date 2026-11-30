@@ -518,7 +518,7 @@ bool DXRenderer::CreateBasicPSO()
 	std::wstring shadername = L"SimpleTex";
 	if (!LoadShaderPair(shadername, pVSBlob, pPSBlob))
 	{
-		std::cout << "Failed to load shader pair:" << shadername.c_str() << std::endl;
+		std::wcout << "Failed to load shader pair:" << shadername.c_str() << std::endl;
 		return false;
 	}
 	std::cout << "Successfully load shader function" << std::endl;
@@ -614,7 +614,7 @@ bool DXRenderer::CreateBasicLightingPSO()
 	std::wstring shadername = L"BasicLighting";
 	if (!LoadShaderPair(shadername, pVSBlob, pPSBlob))
 	{
-		std::cout << "Failed to load shader pair:" << shadername.c_str() << std::endl;
+		std::wcout << "Failed to load shader pair:" << shadername.c_str() << std::endl;
 		return false;
 	}
 	std::cout << "Successfully load shader function" << std::endl;
@@ -962,13 +962,13 @@ bool LoadShaderPair(const std::wstring shadername, ComPtr<ID3DBlob>& pVSBlob, Co
 			auto hr = D3DReadFileToBlob(fullpath.c_str(), pVSBlob.GetAddressOf());
 			if (FAILED(hr))
 			{
-				std::cout << "Failed to load " << fullpath.c_str() << " vertex shader." << std::endl;
+				std::wcout << "Failed to load " << shadernameVS.c_str() << " vertex shader." << std::endl;
 				return false;
 			}
 		}
 		else
 		{
-			std::cout << "Failed to find " << fullpath.c_str() << " vertex shader." << std::endl;
+			std::wcout << "Failed to find " << shadernameVS.c_str() << " vertex shader." << std::endl;
 			return false;
 		}
 
@@ -977,13 +977,13 @@ bool LoadShaderPair(const std::wstring shadername, ComPtr<ID3DBlob>& pVSBlob, Co
 			auto hr = D3DReadFileToBlob(fullpath.c_str(), pPSBlob.GetAddressOf());
 			if (FAILED(hr))
 			{
-				std::cout << "Failed to load " << fullpath.c_str() << " pixel shader." << std::endl;
+				std::wcout << "Failed to load " << shadernamePS.c_str() << " pixel shader." << std::endl;
 				return false;
 			}
 		}
 		else
 		{
-			std::cout << "Failed to find " << fullpath.c_str() << " pixel shader." << std::endl;
+			std::wcout << "Failed to find " << shadernamePS.c_str() << " pixel shader." << std::endl;
 			return false;
 		}
 		return true;

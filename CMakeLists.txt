@@ -215,3 +215,8 @@ source_group("Scene" FILES
 )
 source_group("Shaders" FILES ${RENDERENGINE_VERTEX_SHADERS} ${RENDERENGINE_PIXEL_SHADERS})
 
+add_custom_command(TARGET RenderEngine POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    "${RENDERENGINE_ROOT}/res"
+    "$<TARGET_FILE_DIR:RenderEngine>/res"
+)

@@ -174,7 +174,7 @@ void Scene::AddTexture(const std::wstring& name, std::unique_ptr<Texture> textur
 {
 	if (textureMap.find(name) != textureMap.end())
 	{
-		std::cout << L"Warning: Texture already exists with name: " << name.c_str() << L". Overwriting." << std::endl;
+		std::wcout << L"Warning: Texture already exists with name: " << name.c_str() << L". Overwriting." << std::endl;
 		return;
 	}
 	textureMap[name] = std::move(texture);

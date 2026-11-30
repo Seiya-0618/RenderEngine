@@ -62,7 +62,7 @@ Object* ResourceManager::LoadModel(const wchar_t* filepath)
 	std::wstring fullpath;
 	if (!ResolveAssetPath(modelPath.c_str(), fullpath))
 	{
-		std::cout << "Failed to find model file: " << modelPath.c_str() << std::endl;
+		std::wcout << "Failed to find model file: " << modelPath.c_str() << std::endl;
 		return nullptr;
 	}
 	std::string path = ToUTF8(fullpath.c_str());
@@ -217,16 +217,17 @@ Texture* ResourceManager::LoadTexture(const wchar_t* filepath)
 	Texture* existingTex = m_pScene->GetTexture(filename);
 	if (existingTex != nullptr)
 	{
-		std::cout << "Texture already loaded: " << filename.c_str() << std::endl;
+		std::wcout << "Texture already loaded: " << filename.c_str() << std::endl;
 		return existingTex;
 	}
 
 	if (!ResolveAssetPath(texturepath.c_str(), fullpath))
 	{
 		std::wcout << L"Failed to find texture file: " << texturepath.c_str() << std::endl;
+		return nullptr;
 	}
 
-	std::wcout << L" Loaded texture at : " << fullpath.c_str() << std::endl;
+
 
 	DirectX::TexMetadata metadata = {};
 	DirectX::ScratchImage image = {};
@@ -237,9 +238,10 @@ Texture* ResourceManager::LoadTexture(const wchar_t* filepath)
 		image);
 	if (FAILED(hr))
 	{
-		std::cout << "Failed to load texture file: " << fullpath.c_str() << std::endl;
+		std::wcout << "Failed to load texture file: " << texturepath.c_str() << std::endl;
 		return nullptr;
 	}
+	std::wcout << L" Loaded texture at : " << fullpath.c_str() << std::endl;
 	std::unique_ptr<Texture> textureResource = CreateTextureResource(image, filename);
 	Texture* texPtr = textureResource.get();
 	m_pScene->AddTexture(filename, std::move(textureResource));
@@ -411,7 +413,7 @@ bool ResourceManager::CreateFallbackTextures()
 		);
 		if (FAILED(hr))
 		{
-			std::cout << "Failed to initialize fallback texture:" << texture.name.c_str() << std::endl;
+			std::wcout << "Failed to initialize fallback texture:" << texture.name.c_str() << std::endl;
 		}
 		memcpy(image.GetPixels(),
 			texture.data,
@@ -420,7 +422,7 @@ bool ResourceManager::CreateFallbackTextures()
 		auto textureResource = CreateTextureResource(image, texture.name);
 		if (textureResource == nullptr)
 		{
-			std::cout << "Failed to create fallback texture: " << texture.name.c_str() << std::endl;
+			std::wcout << "Failed to create fallback texture: " << texture.name.c_str() << std::endl;
 			return false;
 		}
 		m_pScene->AddTexture(texture.name, std::move(textureResource));
