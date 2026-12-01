@@ -5,7 +5,7 @@
 - 動作確認できる単位で実装する
 - 個人開発を前提に、過剰な抽象化を避ける
 - PBR 対応に必要な範囲で既存構造を整理する
-- C++14 準拠を維持する
+- C++17 準拠を維持する
 - DirectX12 のリソース管理は単純さを優先する
 
 ## 現在の実装状況
@@ -34,6 +34,16 @@
 - ✅ Albedo / Normal / MR の連続した DescriptorTable 配置
 - ✅ Material から DescriptorTable の GPU ハンドルを Renderer へ渡す経路
 - ✅ t0 / t1 / t2 のテクスチャバインド確認
+
+## ビルド環境
+
+- C++17 を使用する
+- CMake をプロジェクト構成の基準とし、Windows x64 向けに構成する
+- CMake Preset は Visual Studio 2026 ジェネレーターと vcpkg manifest mode を使用する
+- Assimp、DirectX-Headers、DirectXTK12、DirectXTex は vcpkg で管理する
+- Windows SDK の `fxc.exe` で HLSL をコンパイルし、実行ファイル隣の `Shaders/` に出力する
+- `res/` はビルド後に実行ファイル隣へコピーし、実行時のアセットパスは実行ファイルのディレクトリを基準に解決する
+- 旧来の手書き Visual Studio ソリューション／プロジェクトファイルは使用せず、Visual Studio は CMake の生成先として使用する
 
 ## 現在の課題
 
