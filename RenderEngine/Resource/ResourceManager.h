@@ -45,7 +45,8 @@ public:
 	~ResourceManager();
 
 	Object* LoadModel(const wchar_t* filepath);
-	Object* LoadglbModel(const wchar_t* filepath);
+	Object* LoadObjModel(const wchar_t* filepath);
+	Object* LoadGlbModel(const wchar_t* filepath);
 	Texture* LoadTexture(const wchar_t* filepath);
 	Texture* LoadGlbTexture(const wchar_t* textureName, const aiTexture* aiTex);
 	std::unique_ptr<Texture> CreateTextureResource(DirectX::ScratchImage& image, std::wstring name);

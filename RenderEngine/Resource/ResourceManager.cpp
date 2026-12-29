@@ -55,29 +55,34 @@ ResourceManager::~ResourceManager()
 Object* ResourceManager::LoadModel(const wchar_t* filepath)
 {
 	std::wstring filename = GetFileNameFromPath(filepath);
-	std::wstring modelDir = L"res\\SampleObj";
+	std::wstring modelDir = L"res\\SampleModels";
 	std::wstring modelPath = modelDir + L"\\" + filename;
 	std::wstring extension = filename.substr(filename.find_last_of(L".") + 1);
-	ModelExtension modelExtension;
-	if (extension == L"obj")
-	{
-		modelExtension = ModelExtension::OBJ;
-	}
-	else if (extension == L"glb")
-	{
-		modelExtension = ModelExtension::GLB;
-	}
-	else
-	{
-		std::wcout << "Unsupported model extension: " << extension << std::endl;
-		return nullptr;
-	}
 	std::wstring fullpath;
 	if (!ResolveAssetPath(modelPath.c_str(), fullpath))
 	{
 		std::wcout << "Failed to find model file: " << modelPath.c_str() << std::endl;
 		return nullptr;
 	}
+	if (extension == L"obj")
+	{
+		return LoadObjModel(fullpath.c_str());
+	}
+	else if (extension == L"glb")
+	{
+		return LoadGlbModel(fullpath.c_str());
+	}
+	else
+	{
+		std::wcout << "Unsupported model extension: " << extension << std::endl;
+		return nullptr;
+	}
+}
+
+Object* ResourceManager::LoadObjModel(const wchar_t* filepath)
+{
+
+	std::wstring fullpath = filepath;
 	std::string path = ToUTF8(fullpath.c_str());
 	
 	Assimp::Importer importer;
@@ -150,66 +155,58 @@ Object* ResourceManager::LoadModel(const wchar_t* filepath)
 		meshObject->isRoot = false;
 
 		unsigned int materialIndex = pMesh->mMaterialIndex;
-		if (modelExtension == ModelExtension::OBJ)
+		if (materialIndex < pScene->mNumMaterials)
 		{
-			if (materialIndex < pScene->mNumMaterials)
+			const aiMaterial* material = pScene->mMaterials[materialIndex];
+			aiString texturePath;
+			if (material->GetTexture(aiTextureType_DIFFUSE, 0, &texturePath) == AI_SUCCESS)
 			{
-				const aiMaterial* material = pScene->mMaterials[materialIndex];
-				aiString texturePath;
-				if (material->GetTexture(aiTextureType_DIFFUSE, 0, &texturePath) == AI_SUCCESS)
+				std::string texPath_str = texturePath.C_Str();
+				std::wstring texturePathW(texPath_str.begin(), texPath_str.end());
+				Texture* texture = LoadTexture(texturePathW.c_str());
+				if (texture == nullptr)
 				{
-					std::string texPath_str = texturePath.C_Str();
-					std::wstring texturePathW(texPath_str.begin(), texPath_str.end());
-					Texture* texture = LoadTexture(texturePathW.c_str());
-					if (texture == nullptr)
-					{
-						std::cout << "Failed to load texture: " << texturePath.C_Str() << std::endl;
-					}
-					else
-					{
-						std::wstring textureFilename = GetFileNameFromPath(texturePathW);
-						meshObject->SetTextureName(textureFilename);
-					}
+					std::cout << "Failed to load texture: " << texturePath.C_Str() << std::endl;
 				}
 				else
 				{
-					std::cout << "No diffuse texture found for material index: " << materialIndex << std::endl;
-					meshObject->SetTextureName(L"Fallback_Diffuse");
+					std::wstring textureFilename = GetFileNameFromPath(texturePathW);
+					meshObject->SetTextureName(textureFilename);
 				}
-				DXMaterial newMat(PipelineKey::BasicLighting, meshObject->GetTextureName());
-				// Load Normal Map
-				aiString normalPath;
-				if (material->GetTexture(aiTextureType_NORMALS, 0, &normalPath) == AI_SUCCESS)
-				{
-					std::string normalPath_str = normalPath.C_Str();
-					std::wstring normalPathW(normalPath_str.begin(), normalPath_str.end());
-					Texture* normalmap = LoadTexture(normalPathW.c_str());
-					if (normalmap == nullptr)
-					{
-						std::cout << "Failed to load normalMap: " << normalPath.C_Str() << std::endl;
-					}
-					else
-					{
-						std::wstring normalmapname = GetFileNameFromPath(normalPathW);
-						newMat.NormalMapName = normalmapname;
-					}
-				}
-				// Load Metallic Roughness map
-				// ���o�[�W�����œǂݍ��߂Ȃ����ߖ���
-				if (!CreateMaterialDescriptorTable(&newMat))
-				{
-					std::cout << "Failed to create material" << std::endl;
-					return nullptr;
-				}
-				uint32_t materialID = m_pScene->AddMaterial(std::make_unique<DXMaterial>(newMat));
-				meshObject->materialIndex = materialID;
-					
 			}
-		}
-
-		if (modelExtension == ModelExtension::GLB)
-		{
-			// glb texture loading
+			else
+			{
+				std::cout << "No diffuse texture found for material index: " << materialIndex << std::endl;
+				meshObject->SetTextureName(L"Fallback_Diffuse");
+			}
+			DXMaterial newMat(PipelineKey::BasicLighting, meshObject->GetTextureName());
+			// Load Normal Map
+			aiString normalPath;
+			if (material->GetTexture(aiTextureType_NORMALS, 0, &normalPath) == AI_SUCCESS)
+			{
+				std::string normalPath_str = normalPath.C_Str();
+				std::wstring normalPathW(normalPath_str.begin(), normalPath_str.end());
+				Texture* normalmap = LoadTexture(normalPathW.c_str());
+				if (normalmap == nullptr)
+				{
+					std::cout << "Failed to load normalMap: " << normalPath.C_Str() << std::endl;
+				}
+				else
+				{
+					std::wstring normalmapname = GetFileNameFromPath(normalPathW);
+					newMat.NormalMapName = normalmapname;
+				}
+			}
+			// Load Metallic Roughness map
+			// ���o�[�W�����œǂݍ��߂Ȃ����ߖ���
+			if (!CreateMaterialDescriptorTable(&newMat))
+			{
+				std::cout << "Failed to create material" << std::endl;
+				return nullptr;
+			}
+			uint32_t materialID = m_pScene->AddMaterial(std::make_unique<DXMaterial>(newMat));
+			meshObject->materialIndex = materialID;
+				
 		}
 		m_pScene->addObject(meshObject);
 		DXMaterial* mat = m_pScene->GetMaterial(meshObject->materialIndex);
@@ -227,17 +224,9 @@ Object* ResourceManager::LoadModel(const wchar_t* filepath)
 	return rootObject;
 }
 
-Object* ResourceManager::LoadglbModel(const wchar_t* filepath)
+Object* ResourceManager::LoadGlbModel(const wchar_t* filepath)
 {
-	std::wstring filename = GetFileNameFromPath(filepath);
-	std::wstring modelDir = L"res\\SampleGLB";
-	std::wstring modelPath = modelDir + L"\\" + filename;
-	std::wstring fullpath;
-	if (!ResolveAssetPath(modelPath.c_str(), fullpath))
-	{
-		std::wcout << "Failed to find model file: " << modelPath.c_str() << std::endl;
-		return nullptr;
-	}
+	std::wstring fullpath = filepath;
 	std::string path = ToUTF8(fullpath.c_str());
 	
 	Assimp::Importer importer;
