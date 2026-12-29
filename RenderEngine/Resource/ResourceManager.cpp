@@ -26,7 +26,6 @@ bool JudgeTextureType(
 {
 	for (aiTextureType type : types)
 	{
-		std::wcout << type << std::endl;
 		if (material.GetTextureCount(type) > 0 &&
 	        material.GetTexture(type, 0, &texturePath)  == AI_SUCCESS)
 			{
@@ -214,8 +213,6 @@ Object* ResourceManager::LoadObjModel(const wchar_t* filepath)
 					newMat.NormalMapName = normalmapname;
 				}
 			}
-			// Load Metallic Roughness map
-			// ���o�[�W�����œǂݍ��߂Ȃ����ߖ���
 			if (!CreateMaterialDescriptorTable(&newMat))
 			{
 				std::cout << "Failed to create material" << std::endl;
@@ -377,7 +374,24 @@ Object* ResourceManager::LoadGlbModel(const wchar_t* filepath)
 				}
 			}
 			// Load Metallic Roughness map
-			// ���o�[�W�����œǂݍ��߂Ȃ����ߖ���
+			aiString MRMapPath;
+			if (material->GetTexture(aiTextureType_GLTF_METALLIC_ROUGHNESS, 0, &MRMapPath) == AI_SUCCESS)
+			{
+				std::string MRMapPath_str = MRMapPath.C_Str();
+				std::wstring MRMapPathW(MRMapPath_str.begin(), MRMapPath_str.end());
+				std::wstring MRMapKey = GetFileNameFromPath(MRMapPathW);
+				const aiTexture* aiMRMap = pScene->GetEmbeddedTexture(MRMapPath.C_Str());
+				Texture* MRMap = LoadGlbTexture(MRMapKey.c_str(), aiMRMap);
+				if (MRMap == nullptr)
+				{
+					std::cout << "Failed to load metallic roughness map: " << MRMapPath.C_Str() << std::endl;
+				}
+				else
+				{
+					newMat.MRMapName = MRMapKey;
+				}
+
+			}
 			if (!CreateMaterialDescriptorTable(&newMat))
 			{
 				std::cout << "Failed to create material" << std::endl;
