@@ -19,6 +19,23 @@ std::wstring GetFileNameFromPath(const std::wstring& path)
 	return path;
 }
 
+bool JudgeTextureType(
+	const aiMaterial& material,
+	std::initializer_list<aiTextureType> types,
+	aiString& texturePath)
+{
+	for (aiTextureType type : types)
+	{
+		std::wcout << type << std::endl;
+		if (material.GetTextureCount(type) > 0 &&
+	        material.GetTexture(type, 0, &texturePath)  == AI_SUCCESS)
+			{
+				return true;
+			}
+	}
+	return false;
+}
+
 ResourceManager::ResourceManager(ID3D12Device* device, ID3D12DescriptorHeap* heap, ID3D12CommandQueue* queue, Scene* scene, const RenderConfig& config)
 	:m_pDevice(device),
 	m_pSrvHeap(heap),
@@ -304,7 +321,12 @@ Object* ResourceManager::LoadGlbModel(const wchar_t* filepath)
 		{
 			const aiMaterial* material = pScene->mMaterials[materialIndex];
 			aiString texturePath;
-			if (material->GetTexture(aiTextureType_EMISSIVE, 0, &texturePath) == AI_SUCCESS)
+			if (JudgeTextureType(*material,
+			    {  aiTextureType_BASE_COLOR,
+				   aiTextureType_DIFFUSE,
+				   aiTextureType_EMISSIVE
+			    },
+				texturePath))
 			{
 				std::string texPath_str = texturePath.C_Str();
 				std::wstring texturePathW(texPath_str.begin(), texPath_str.end());
