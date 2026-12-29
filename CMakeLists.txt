@@ -103,6 +103,7 @@ target_compile_options(RenderEngine PRIVATE
     /W3
     /sdl
     /permissive-
+    /source-charset:utf-8
 )
 
 set_target_properties(RenderEngine PROPERTIES

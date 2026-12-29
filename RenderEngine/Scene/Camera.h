@@ -43,7 +43,7 @@ public:
     }
 
     DirectX::XMMATRIX GetProjectionMatrix() const {
-        // ‹–ìŠp45“xiƒ‰ƒWƒAƒ“j
+        // è¦–é‡è§’45åº¦ï¼ˆãƒ©ã‚¸ã‚¢ãƒ³ï¼‰
         constexpr float fovY = DirectX::XMConvertToRadians(45.0f);
         return DirectX::XMMatrixPerspectiveFovRH(
             fovY, aspectRatio, nearPlane, farPlane
@@ -54,7 +54,7 @@ public:
         return position;
     }
 
-    // •K—v‚É‰‚¶‚ÄƒJƒƒ‰ˆÊ’u‚âƒ^[ƒQƒbƒg‚ğ•ÏX‰Â”\
+    // å¿…è¦ã«å¿œã˜ã¦ã‚«ãƒ¡ãƒ©ä½ç½®ã‚„ã‚¿ãƒ¼ã‚²ãƒƒãƒˆã‚’å¤‰æ›´å¯èƒ½
     DirectX::XMFLOAT3 position;
     DirectX::XMFLOAT3 target;
     DirectX::XMFLOAT3 up;

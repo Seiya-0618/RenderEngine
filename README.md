@@ -1,48 +1,48 @@
 # RenderEngine
 
-C++14 �� DirectX 12 ���g�p���ĊJ�����Ă��郊�A���^�C�������_�����O�G���W���ł��BWin32 �E�B���h�E��Ń��f���A�e�N�X�`���AMaterial�A���C�e�B���O���Ǘ����AGPU �֕`��R�}���h�𔭍s����ŏ��\���̕`���Ղ��������Ă��܂��B
+C++14 と DirectX 12 を使用して開発しているリアルタイムレンダリングエンジンです。Win32 ウィンドウ上でモデル、テクスチャ、Material、ライティングを管理し、GPU へ描画コマンドを発行する最小構成の描画基盤を実装しています。
 
-## �T�v
+## 概要
 
-���݂́A���̕`��o�H�𒆐S�ɍ\�����Ă��܂��B
+現在は、次の描画経路を中心に構成しています。
 
 Assimp
-  ��
+  ↓
 ResourceManager
-  ��
-Scene�iObject / Texture / Material�j
-  ��
+  ↓
+Scene（Object / Texture / Material）
+  ↓
 Renderer
-  ��
+  ↓
 DirectX 12
 
-Material �̓e�N�X�`���̎Q�Ɩ���ێ����AResourceManager ���e�N�X�`�����\�[�X�� SRV ���쐬���܂��BRenderer �� Material �� DescriptorTa	ble ��`�掞�Ƀo�C���h���܂��B
+Material はテクスチャの参照名を保持し、ResourceManager がテクスチャリソースと SRV を作成します。Renderer は Material の DescriptorTa	ble を描画時にバインドします。
 
-## ��Ȏ���
+## 主な実装
 
-- Win32 �E�B���h�E�ƃ��C�����[�v
-- DirectX 12 �̃f�o�C�X�ASwapChain�ACommandQueue �̏�����
-- Assimp �ɂ�郂�f���ǂݍ���
-- ���_ / �C���f�b�N�X�o�b�t�@�̍쐬
-- Scene �ɂ�� Object / Camera / Texture / Material �Ǘ�
-- LocalTransform / WorldTransform �Ɛe�q�K�w�X�V
-- PipelineKey �ɂ�� PSO �؂�ւ�
-- DirectionalLight ���g�p���� BasicLighting
-- Lambert / Phong �x�[�X�̃��C�e�B���O
-- Material �P�ʂ� Albedo / Normal / MR DescriptorTable
-- �s���e�N�X�`���p�̃t�H�[���o�b�N���\�[�X
+- Win32 ウィンドウとメインループ
+- DirectX 12 のデバイス、SwapChain、CommandQueue の初期化
+- Assimp によるモデル読み込み
+- 頂点 / インデックスバッファの作成
+- Scene による Object / Camera / Texture / Material 管理
+- LocalTransform / WorldTransform と親子階層更新
+- PipelineKey による PSO 切り替え
+- DirectionalLight を使用した BasicLighting
+- Lambert / Phong ベースのライティング
+- Material 単位の Albedo / Normal / MR DescriptorTable
+- 不足テクスチャ用のフォールバックリソース
 
-## �e�N�X�`���o�C���h
+## テクスチャバインド
 
-Material �� DescriptorTable �͎��̃X���b�g�\���ł��B
+Material の DescriptorTable は次のスロット構成です。
 
 t0: Albedo
 t1: Normal
 t2: MR
 
-MR �� Metallic / Roughness �p�̃e�N�X�`���X���b�g�ł��B���ݎg�p���Ă��� Assimp �̃o�[�W�����ł� Metallic / Roughness �}�b�v�̎擾�ɐ��������邽�߁A�s�����̓t�H�[���o�b�N�e�N�X�`�����g�p���܂��B
+MR は Metallic / Roughness 用のテクスチャスロットです。現在使用している Assimp のバージョンでは Metallic / Roughness マップの取得に制限があるため、不足時はフォールバックテクスチャを使用します。
 
-## �g�p�Z�p
+## 使用技術
 
 - C++14
 - DirectX 12
@@ -51,25 +51,25 @@ MR �� Metallic / Roughness �p�̃e�N�X�`���X���b�g�ł��B���ݎg�p���Ă��� Assimp �
 - Assimp
 - DirectXTex
 
-## ���݂̃e�[�}
+## 現在のテーマ
 
-- Material �P�ʂ̃e�N�X�`���Ǘ�
-- Albedo / Normal / MR �� DescriptorTable
-- Lambert / Phong �x�[�X�� BasicLighting
-- PBR �p PSO / �V�F�[�_�[�̎���
+- Material 単位のテクスチャ管理
+- Albedo / Normal / MR の DescriptorTable
+- Lambert / Phong ベースの BasicLighting
+- PBR 用 PSO / シェーダーの実装
 
-## ����̎���
+## 今後の実装
 
-- PBR �p PSO / �V�F�[�_�[�̒ǉ�
-- Normal Map �� Tangent ��ԑΉ�
-- MR �e�N�X�`���̃��C�e�B���O�ւ̔��f
-- �Ȉ� Cook-Torrance BRDF �̎���
+- PBR 用 PSO / シェーダーの追加
+- Normal Map の Tangent 空間対応
+- MR テクスチャのライティングへの反映
+- 簡易 Cook-Torrance BRDF の実装
 
-�ڍׂȎ����󋵂ƊJ���v��� [`Plan.md`](Plan.md) ���Q�Ƃ��Ă��������B
+詳細な実装状況と開発計画は [`Plan.md`](Plan.md) を参照してください。
 
-## �J�����j
+## 開発方針
 
-- ����m�F�ł���P�ʂŎ�������
-- DirectX 12 �̃��\�[�X�Ǘ��͒P������D�悷��
-- ������i�߂Ȃ���݌v��������
-- �ߏ�Ȓ��ۉ��������
+- 動作確認できる単位で実装する
+- DirectX 12 のリソース管理は単純さを優先する
+- 実装を進めながら設計を見直す
+- 過剰な抽象化を避ける

@@ -8,7 +8,7 @@
 template<typename T> using ComPtr = Microsoft::WRL::ComPtr<T>;
 
 //To do
-//Inport���ɕ����}�e���A�������P�ꃁ�b�V���̓T�u���b�V���ɕ�������
+//Inport時に複数マテリアルを持つ単一メッシュはサブメッシュに分割する
 struct Vertex
 {
 	DirectX::XMFLOAT3 position;
@@ -18,7 +18,7 @@ struct Vertex
 };
 
 
-//CPU���ŕK�v�ɂȂ����ꍇ�g�p
+//CPU側で必要になった場合使用
 struct Mesh
 {
 	std::vector<Vertex> vertices;
