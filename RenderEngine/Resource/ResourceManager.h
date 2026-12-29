@@ -13,6 +13,10 @@
 #include "Application/RenderConfig.h"
 #include <DirectXTex.h>
 
+#include <assimp/Importer.hpp>
+#include <assimp/scene.h>
+#include <assimp/postprocess.h>
+
 template<typename T> using ComPtr = Microsoft::WRL::ComPtr<T>;
 
 struct LoadedModel
@@ -28,6 +32,12 @@ struct PendingTextureUpload
 	std::wstring name;
 };
 
+enum class ModelExtension
+{
+	OBJ,
+	GLB
+};
+
 class ResourceManager
 {
 public:
@@ -35,7 +45,9 @@ public:
 	~ResourceManager();
 
 	Object* LoadModel(const wchar_t* filepath);
+	Object* LoadglbModel(const wchar_t* filepath);
 	Texture* LoadTexture(const wchar_t* filepath);
+	Texture* LoadGlbTexture(const wchar_t* textureName, const aiTexture* aiTex);
 	std::unique_ptr<Texture> CreateTextureResource(DirectX::ScratchImage& image, std::wstring name);
 	void CreateTextureSRV(Texture* texture, uint32_t descriptorIdex);
 	bool CreateMaterialDescriptorTable(DXMaterial* material);

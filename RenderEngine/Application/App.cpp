@@ -51,9 +51,9 @@ bool App::InitApp()
 		mainScene,
 		config
 	);
-	const wchar_t* modelPath = L"Sample.obj";
+	const wchar_t* modelPath = L"Sample_PBR.glb";
 	m_resourceManager->CreateFallbackTextures();
-	m_resourceManager->LoadModel(modelPath);
+	m_resourceManager->LoadglbModel(modelPath);
 	m_renderer->OnInit();
 	InitSceneLights();
 

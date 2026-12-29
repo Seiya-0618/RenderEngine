@@ -5,9 +5,7 @@
 
 
 
-#include <assimp/Importer.hpp>
-#include <assimp/scene.h>
-#include <assimp/postprocess.h>
+
 
 
 
@@ -59,6 +57,21 @@ Object* ResourceManager::LoadModel(const wchar_t* filepath)
 	std::wstring filename = GetFileNameFromPath(filepath);
 	std::wstring modelDir = L"res\\SampleObj";
 	std::wstring modelPath = modelDir + L"\\" + filename;
+	std::wstring extension = filename.substr(filename.find_last_of(L".") + 1);
+	ModelExtension modelExtension;
+	if (extension == L"obj")
+	{
+		modelExtension = ModelExtension::OBJ;
+	}
+	else if (extension == L"glb")
+	{
+		modelExtension = ModelExtension::GLB;
+	}
+	else
+	{
+		std::wcout << "Unsupported model extension: " << extension << std::endl;
+		return nullptr;
+	}
 	std::wstring fullpath;
 	if (!ResolveAssetPath(modelPath.c_str(), fullpath))
 	{
@@ -137,28 +150,201 @@ Object* ResourceManager::LoadModel(const wchar_t* filepath)
 		meshObject->isRoot = false;
 
 		unsigned int materialIndex = pMesh->mMaterialIndex;
+		if (modelExtension == ModelExtension::OBJ)
+		{
+			if (materialIndex < pScene->mNumMaterials)
+			{
+				const aiMaterial* material = pScene->mMaterials[materialIndex];
+				aiString texturePath;
+				if (material->GetTexture(aiTextureType_DIFFUSE, 0, &texturePath) == AI_SUCCESS)
+				{
+					std::string texPath_str = texturePath.C_Str();
+					std::wstring texturePathW(texPath_str.begin(), texPath_str.end());
+					Texture* texture = LoadTexture(texturePathW.c_str());
+					if (texture == nullptr)
+					{
+						std::cout << "Failed to load texture: " << texturePath.C_Str() << std::endl;
+					}
+					else
+					{
+						std::wstring textureFilename = GetFileNameFromPath(texturePathW);
+						meshObject->SetTextureName(textureFilename);
+					}
+				}
+				else
+				{
+					std::cout << "No diffuse texture found for material index: " << materialIndex << std::endl;
+					meshObject->SetTextureName(L"Fallback_Diffuse");
+				}
+				DXMaterial newMat(PipelineKey::BasicLighting, meshObject->GetTextureName());
+				// Load Normal Map
+				aiString normalPath;
+				if (material->GetTexture(aiTextureType_NORMALS, 0, &normalPath) == AI_SUCCESS)
+				{
+					std::string normalPath_str = normalPath.C_Str();
+					std::wstring normalPathW(normalPath_str.begin(), normalPath_str.end());
+					Texture* normalmap = LoadTexture(normalPathW.c_str());
+					if (normalmap == nullptr)
+					{
+						std::cout << "Failed to load normalMap: " << normalPath.C_Str() << std::endl;
+					}
+					else
+					{
+						std::wstring normalmapname = GetFileNameFromPath(normalPathW);
+						newMat.NormalMapName = normalmapname;
+					}
+				}
+				// Load Metallic Roughness map
+				// ���o�[�W�����œǂݍ��߂Ȃ����ߖ���
+				if (!CreateMaterialDescriptorTable(&newMat))
+				{
+					std::cout << "Failed to create material" << std::endl;
+					return nullptr;
+				}
+				uint32_t materialID = m_pScene->AddMaterial(std::make_unique<DXMaterial>(newMat));
+				meshObject->materialIndex = materialID;
+					
+			}
+		}
+
+		if (modelExtension == ModelExtension::GLB)
+		{
+			// glb texture loading
+		}
+		m_pScene->addObject(meshObject);
+		DXMaterial* mat = m_pScene->GetMaterial(meshObject->materialIndex);
+		mat->InheritedObjectIDs.push_back(meshObject->objectID);
+		rootObject->AddChild(meshObject);
+	}
+
+	UploadLoadedTextures();
+
+	std::cout << "model loaded: " << path.c_str() << std::endl;
+	std::unique_ptr<LoadedModel> loadedModel = std::make_unique<LoadedModel>();
+	loadedModel->meshes = meshes;
+	loadedModel->filepath = filepath;
+	m_loadedModels[filepath] = std::move(loadedModel);
+	return rootObject;
+}
+
+Object* ResourceManager::LoadglbModel(const wchar_t* filepath)
+{
+	std::wstring filename = GetFileNameFromPath(filepath);
+	std::wstring modelDir = L"res\\SampleGLB";
+	std::wstring modelPath = modelDir + L"\\" + filename;
+	std::wstring fullpath;
+	if (!ResolveAssetPath(modelPath.c_str(), fullpath))
+	{
+		std::wcout << "Failed to find model file: " << modelPath.c_str() << std::endl;
+		return nullptr;
+	}
+	std::string path = ToUTF8(fullpath.c_str());
+	
+	Assimp::Importer importer;
+	int flag = 0;
+	flag |= aiProcess_Triangulate;
+	flag |= aiProcess_CalcTangentSpace;
+	flag |= aiProcess_GenSmoothNormals;
+	flag |= aiProcess_RemoveRedundantMaterials;
+	flag |= aiProcess_OptimizeMeshes;
+	flag |= aiProcess_PreTransformVertices;
+
+	std::cout << "Loading model from: " << path.c_str() << std::endl;
+
+	const aiScene* pScene = importer.ReadFile(path.c_str(), flag);
+	if (pScene == nullptr)
+	{
+		std::cout << "Failed to load model(pScene is Null)" << importer.GetErrorString() << std::endl;
+		return nullptr;
+	}
+
+	Object* rootObject = new Object();
+	rootObject->isRoot = true;
+	m_pScene->addObject(rootObject);
+
+	size_t meshCount = pScene->mNumMeshes;
+	std::vector<Mesh> meshes(meshCount);
+	for (size_t i = 0; i < meshCount; ++i)
+	{
+		const aiMesh* pMesh = pScene->mMeshes[i];
+		size_t vertexCount = pMesh->mNumVertices;
+		for (size_t j = 0; j < vertexCount; ++j)
+		{
+			Vertex vertex;
+			vertex.position = { pMesh->mVertices[j].x, pMesh->mVertices[j].y, pMesh->mVertices[j].z };
+			if (pMesh->mTextureCoords[0]) {
+				vertex.uv = { pMesh->mTextureCoords[0][j].x,1.0f - pMesh->mTextureCoords[0][j].y };
+			}
+			else {
+				vertex.uv = { 0.0f, 0.0f };
+			}
+			if (pMesh->mNormals) {
+				vertex.normal = { pMesh->mNormals[j].x, pMesh->mNormals[j].y, pMesh->mNormals[j].z };
+			}
+			else {
+				vertex.normal = { 0.0f, 0.0f, 0.0f };
+			}
+			if (pMesh->mTangents) {
+				vertex.tangent = { pMesh->mTangents[j].x, pMesh->mTangents[j].y, pMesh->mTangents[j].z };
+			}
+			else {
+				vertex.tangent = { 0.0f, 0.0f, 0.0f };
+			}
+			meshes[i].vertices.push_back(vertex);
+		}
+		size_t faceCount = pMesh->mNumFaces;
+		for (size_t j = 0; j < faceCount; ++j)
+		{
+			aiFace face = pMesh->mFaces[j];
+			if (face.mNumIndices != 3)
+			{
+				std::cout << "Non-triangulated face detected. Skipping." << std::endl;
+				continue;
+			}
+			meshes[i].indices.push_back(face.mIndices[0]);
+			meshes[i].indices.push_back(face.mIndices[1]);
+			meshes[i].indices.push_back(face.mIndices[2]);
+		}
+		Object* meshObject = new Object();
+		meshObject->AddMesh(meshes[i], m_pDevice);
+		meshObject->isRoot = false;
+		std::vector<std::wstring> textureNames;
+
+		unsigned int materialIndex = pMesh->mMaterialIndex;
 		if (materialIndex < pScene->mNumMaterials)
 		{
 			const aiMaterial* material = pScene->mMaterials[materialIndex];
 			aiString texturePath;
-			if (material->GetTexture(aiTextureType_DIFFUSE, 0, &texturePath) == AI_SUCCESS)
+			if (material->GetTexture(aiTextureType_EMISSIVE, 0, &texturePath) == AI_SUCCESS)
 			{
 				std::string texPath_str = texturePath.C_Str();
 				std::wstring texturePathW(texPath_str.begin(), texPath_str.end());
-				Texture* texture = LoadTexture(texturePathW.c_str());
-				if (texture == nullptr)
+				std::wstring textureKey = GetFileNameFromPath(texturePathW);
+				textureNames.push_back(textureKey);
+				const aiTexture* aiTex = pScene->GetEmbeddedTexture(texturePath.C_Str());
+				if (aiTex != nullptr)
 				{
-					std::cout << "Failed to load texture: " << texturePath.C_Str() << std::endl;
+					Texture* texture = LoadGlbTexture(textureKey.c_str(), aiTex);
+					if (texture != nullptr)
+					{
+						meshObject->SetTextureName(textureKey);
+					}
+					else
+					{
+						std::cout << "Failed to load texture: " << texturePath.C_Str() << std::endl;
+						meshObject->SetTextureName(L"Fallback_Diffuse");
+					}
 				}
 				else
 				{
-					std::wstring textureFilename = GetFileNameFromPath(texturePathW);
-					meshObject->SetTextureName(textureFilename);
+					std::cout << "Embedded texture not found: " << texturePath.C_Str() << std::endl;
+					meshObject->SetTextureName(L"Fallback_Diffuse");
 				}
 			}
 			else
 			{
 				std::cout << "No diffuse texture found for material index: " << materialIndex << std::endl;
+				meshObject->SetTextureName(L"Fallback_Diffuse");
 			}
 			DXMaterial newMat(PipelineKey::BasicLighting, meshObject->GetTextureName());
 			// Load Normal Map
@@ -167,15 +353,16 @@ Object* ResourceManager::LoadModel(const wchar_t* filepath)
 			{
 				std::string normalPath_str = normalPath.C_Str();
 				std::wstring normalPathW(normalPath_str.begin(), normalPath_str.end());
-				Texture* normalmap = LoadTexture(normalPathW.c_str());
+				std::wstring normalKey = GetFileNameFromPath(normalPathW);
+				const aiTexture* aiNormal = pScene->GetEmbeddedTexture(normalPath.C_Str());
+				Texture* normalmap = LoadGlbTexture(normalKey.c_str(), aiNormal);
 				if (normalmap == nullptr)
 				{
 					std::cout << "Failed to load normalMap: " << normalPath.C_Str() << std::endl;
 				}
 				else
 				{
-					std::wstring normalmapname = GetFileNameFromPath(normalPathW);
-					newMat.NormalMapName = normalmapname;
+					newMat.NormalMapName = normalKey;
 				}
 			}
 			// Load Metallic Roughness map
@@ -195,7 +382,6 @@ Object* ResourceManager::LoadModel(const wchar_t* filepath)
 		mat->InheritedObjectIDs.push_back(meshObject->objectID);
 		rootObject->AddChild(meshObject);
 	}
-
 	UploadLoadedTextures();
 
 	std::cout << "model loaded: " << path.c_str() << std::endl;
@@ -227,8 +413,6 @@ Texture* ResourceManager::LoadTexture(const wchar_t* filepath)
 		return nullptr;
 	}
 
-
-
 	DirectX::TexMetadata metadata = {};
 	DirectX::ScratchImage image = {};
 	HRESULT hr = DirectX::LoadFromWICFile(
@@ -247,6 +431,59 @@ Texture* ResourceManager::LoadTexture(const wchar_t* filepath)
 	m_pScene->AddTexture(filename, std::move(textureResource));
 
 	return texPtr;
+}
+
+Texture* ResourceManager::LoadGlbTexture(const wchar_t* texturename, const aiTexture* aiTex)
+{
+
+	std::wstring filename = texturename;
+	Texture* existingTex = m_pScene->GetTexture(filename);
+	if (existingTex != nullptr)
+	{
+		std::wcout << texturename << " already loaded." << std::endl;
+		return existingTex;
+	}
+	DirectX::ScratchImage image = {};
+	DirectX::TexMetadata metadata = {};
+
+	// decode compressed texture data
+	if (aiTex->mHeight == 0 )
+	{
+		std::wcout << L"Compressed texture data detected: " << texturename << std::endl;
+		HRESULT hr = DirectX::LoadFromWICMemory(
+		reinterpret_cast<const uint8_t*>(aiTex->pcData),
+		aiTex->mWidth,
+		DirectX::WIC_FLAGS_NONE,
+		&metadata,
+		image);
+		if (FAILED(hr))
+		{
+			std::wcout << L"Failed to Load GLB texture: " << texturename << std::endl;
+			return nullptr;
+		}
+	} else {
+		std::wcout << L"Uncompressed texture data detected: " << texturename << std::endl;
+		image.Initialize2D(
+			DXGI_FORMAT_B8G8R8A8_UNORM,
+			aiTex->mWidth,
+			aiTex->mHeight,
+			1,
+			1
+		);
+		const DirectX::Image* img = image.GetImage(0, 0, 0);
+		memcpy(img->pixels, aiTex->pcData, aiTex->mWidth * aiTex->mHeight * sizeof(aiTex->pcData[0]));
+		if (!img || !img->pixels)
+		{
+			std::wcout << L"Failed to initialize uncompressed texture data: " << texturename << std::endl;
+			return nullptr;
+		}
+	}
+		std::wcout << L" Loaded glb texture: " << texturename << std::endl;
+		std::unique_ptr<Texture> textureResource = CreateTextureResource(image, filename);
+		Texture* texPtr = textureResource.get();
+		m_pScene->AddTexture(filename, std::move(textureResource));
+
+		return texPtr;
 }
 
 std::unique_ptr<Texture> ResourceManager::CreateTextureResource(DirectX::ScratchImage& image, std::wstring name)
@@ -403,6 +640,7 @@ bool ResourceManager::CreateFallbackTextures()
 	{
 		{ { 128, 128, 255, 255 }, L"Fallback_Normal" },
 		{ { 0, 192, 0, 255 }, L"Fallback_MR" },
+		{ { 255, 0, 255, 255 }, L"Fallback_Diffuse" },
 	};
 	for (auto& texture : textures)
 	{
